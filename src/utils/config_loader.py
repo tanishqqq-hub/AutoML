@@ -5,8 +5,11 @@ Loads and validates the YAML configuration file and returns
 a nested SimpleNamespace object for attribute-style access.
 """
 
+from __future__ import annotations
+
 from pathlib import Path
 from types import SimpleNamespace
+
 import yaml
 
 from src.utils.common import get_project_root

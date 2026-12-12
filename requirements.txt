@@ -27,6 +27,3 @@ streamlit==1.35.0
 
 # Config
 pyyaml==6.0.1
-
-# Utilities
-pathlib2==2.3.7

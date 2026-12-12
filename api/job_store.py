@@ -9,10 +9,11 @@ No Redis or external broker needed for single-user ML engineer workloads.
 Upgrade to Celery + Redis only when multi-user concurrency is required.
 """
 
+from __future__ import annotations
+
 import threading
 import time
-from typing import Any, Dict, List, Optional
-
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Status constants
@@ -73,7 +74,7 @@ class ExperimentStore:
     """
 
     def __init__(self) -> None:
-        self._store: Dict[str, Dict[str, Any]] = {}
+        self._store: dict[str, dict[str, Any]] = {}
         self._lock = threading.Lock()
 
     def create(
@@ -178,7 +179,7 @@ class ExperimentStore:
     def set_complete(
         self,
         experiment_id: str,
-        result: Dict[str, Any],
+        result: dict[str, Any],
     ) -> None:
         """
         Mark the experiment as successfully completed.
@@ -219,7 +220,7 @@ class ExperimentStore:
             entry["error"] = error
             entry["completed_at"] = time.time()
 
-    def get(self, experiment_id: str) -> Optional[Dict[str, Any]]:
+    def get(self, experiment_id: str) -> dict[str, Any] | None:
         """
         Retrieve the current state of an experiment.
 

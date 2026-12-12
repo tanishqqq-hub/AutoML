@@ -15,7 +15,10 @@ POST /experiments/{experiment_id}/predict
 """
 
 import copy
+import os
+import re
 import time
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -26,8 +29,6 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.job_store import (
-    STATUS_COMPLETE,
-    STATUS_FAILED,
     experiment_store,
 )
 from api.predictor import Predictor
@@ -158,7 +159,7 @@ def _get_pipeline_feature_info(
 
         return {"numeric": numeric_cols, "categorical": categorical_cols}
 
-    except Exception as exc:
+    except Exception:
         return {"numeric": [], "categorical": []}
 
 
@@ -192,12 +193,12 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — open for React dev server (localhost:5173).
-# Lock down to production domain before deploying publicly.
+# CORS — configurable via CORS_ORIGINS env var.
+# Defaults to localhost:5173 for development.
+_cors_origins = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[o.strip() for o in _cors_origins if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -258,10 +259,12 @@ async def upload_dataset(file: UploadFile = File(...)) -> UploadResponse:
     # Validate before touching disk
     validate_upload(file.filename, contents)
 
-    # Save to disk
+    # Save to disk — sanitize filename to prevent path traversal
     save_dir = ROOT_DIR / "data" / "raw"
     save_dir.mkdir(parents=True, exist_ok=True)
-    save_path = save_dir / file.filename
+    safe_name = re.sub(r'[^\w\-. ]', '_', file.filename or "dataset.csv")
+    unique_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
+    save_path = save_dir / unique_name
 
     try:
         save_path.write_bytes(contents)
@@ -274,7 +277,7 @@ async def upload_dataset(file: UploadFile = File(...)) -> UploadResponse:
         raise HTTPException(
             status_code=500,
             detail=f"File save failed: {exc}",
-        )
+        ) from exc
 
     # Parse and inspect
     df = validate_csv_parseable(save_path)
@@ -344,8 +347,14 @@ def start_experiment(
     config = app.state.config
     logger = app.state.logger
 
-    # Resolve to absolute path for pipeline
-    resolved_path = ROOT_DIR / request.file_path
+    # Resolve to absolute path and validate containment within data/raw
+    resolved_path = (ROOT_DIR / request.file_path).resolve()
+    raw_dir = (ROOT_DIR / "data" / "raw").resolve()
+    if not resolved_path.is_relative_to(raw_dir):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid file path. Must be a previously uploaded file in data/raw/.",
+        )
 
     if not resolved_path.exists():
         raise HTTPException(
@@ -363,7 +372,7 @@ def start_experiment(
         raise HTTPException(
             status_code=400,
             detail=f"Cannot read dataset: {exc}",
-        )
+        ) from exc
 
     validate_target_column_exists(df, request.target_column)
 
@@ -391,7 +400,7 @@ def start_experiment(
         raise HTTPException(
             status_code=500,
             detail=f"Could not start training job: {exc}",
-        )
+        ) from exc
 
     return ExperimentStartResponse(
         experiment_id=experiment_id,
@@ -536,7 +545,6 @@ def get_experiment_features(experiment_id: str) -> FeaturesResponse:
     FeaturesResponse
         feature_columns with name, dtype, kind, and sample values.
     """
-    import joblib
     import pandas as pd
 
     config = app.state.config
@@ -593,12 +601,8 @@ def get_experiment_features(experiment_id: str) -> FeaturesResponse:
             sample_values=sample_values_map.get(col, []),
         ))
 
-    # Recover target column from result
+    # Recover target column from the store entry — always correct
     target_column = entry.get("target_column", "unknown")
-    try:
-        target_column = config.data.target_column
-    except Exception:
-        target_column = "unknown"
 
     logger.info(
         f"Features requested for {experiment_id}: "
@@ -668,7 +672,7 @@ def predict(
             raise HTTPException(
                 status_code=500,
                 detail=f"Could not load model artifacts: {exc}",
-            )
+            ) from exc
 
     predictor = predictors[experiment_id]
 
@@ -705,4 +709,4 @@ def predict(
 
     except Exception as exc:
         logger.error(f"Prediction failed [{experiment_id}]: {exc}")
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

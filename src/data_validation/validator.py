@@ -158,7 +158,7 @@ class DataValidator:
             self.logger.info("No columns exceed the null threshold.")
 
         return df
-    
+
     def _check_duplicates(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Detect and remove duplicate rows.

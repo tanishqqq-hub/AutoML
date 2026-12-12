@@ -5,9 +5,9 @@ Defines all Pydantic request and response models used by FastAPI,
 including experiment management, status polling, results, and prediction.
 """
 
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from typing import Any, Optional
 
+from pydantic import BaseModel, ConfigDict, Field
 
 # ---------------------------------------------------------------------------
 # Existing — Prediction (unchanged)
@@ -24,7 +24,7 @@ class FeatureInfo(BaseModel):
     name: str = Field(..., description="Column name.", example="area")
     dtype: str = Field(..., description="Pandas dtype string.", example="float64")
     kind: str = Field(..., description="'numeric' or 'categorical'.", example="numeric")
-    sample_values: List[Any] = Field(
+    sample_values: list[Any] = Field(
         ...,
         description="Up to 5 sample values from training data.",
         example=[4000, 3000, 2500],
@@ -40,7 +40,7 @@ class FeaturesResponse(BaseModel):
     """
     experiment_id: str = Field(..., example="20260315_000045")
     target_column: str = Field(..., example="price")
-    feature_columns: List[FeatureInfo] = Field(
+    feature_columns: list[FeatureInfo] = Field(
         ...,
         description="Ordered list of feature columns the model was trained on.",
     )
@@ -55,7 +55,7 @@ class PredictionRequest(BaseModel):
     dictionary of feature name → value pairs.
     """
 
-    features: Dict[str, Any] = Field(
+    features: dict[str, Any] = Field(
         ...,
         description="Feature dictionary matching training dataset columns.",
         example={
@@ -71,6 +71,7 @@ class PredictionResponse(BaseModel):
     """
     Response schema returned by the prediction endpoint.
     """
+    model_config = ConfigDict(protected_namespaces=())
 
     prediction: Any = Field(
         ...,
@@ -126,7 +127,7 @@ class UploadResponse(BaseModel):
         description="Number of columns in the uploaded dataset.",
         example=12,
     )
-    column_names: List[str] = Field(
+    column_names: list[str] = Field(
         ...,
         description="Ordered list of column names.",
         example=["PassengerId", "Survived", "Pclass", "Name"],
@@ -136,7 +137,7 @@ class UploadResponse(BaseModel):
         description="Total count of null/NaN cells across the dataset.",
         example=177,
     )
-    dtypes: Dict[str, str] = Field(
+    dtypes: dict[str, str] = Field(
         ...,
         description="Mapping of column name to its pandas dtype string.",
         example={"Age": "float64", "Sex": "object"},
@@ -277,7 +278,7 @@ class ExperimentStatusResponse(BaseModel):
         description="Human-readable description of the active pipeline stage.",
         example="Training models...",
     )
-    logs: List[str] = Field(
+    logs: list[str] = Field(
         default_factory=list,
         description="Ordered list of log lines emitted since the job started.",
         example=["Ingesting data...", "Validation passed.", "Training started."],
@@ -297,13 +298,14 @@ class ModelResult(BaseModel):
     """
     Metrics for a single model in the leaderboard.
     """
+    model_config = ConfigDict(protected_namespaces=())
 
     model_name: str = Field(
         ...,
         description="Name of the model.",
         example="xgboost",
     )
-    metrics: Dict[str, float] = Field(
+    metrics: dict[str, float] = Field(
         ...,
         description="All evaluation metrics for this model.",
         example={"roc_auc": 0.87, "accuracy": 0.83, "f1": 0.80},
@@ -317,6 +319,7 @@ class ExperimentResultsResponse(BaseModel):
     Only valid when status == 'complete'. Contains the leaderboard,
     best model details, and task metadata.
     """
+    model_config = ConfigDict(protected_namespaces=())
 
     experiment_id: str = Field(
         ...,
@@ -333,12 +336,12 @@ class ExperimentResultsResponse(BaseModel):
         description="Primary metric score of the best model.",
         example=0.8606,
     )
-    best_metrics: Dict[str, float] = Field(
+    best_metrics: dict[str, float] = Field(
         ...,
         description="Full metric set for the best model.",
         example={"roc_auc": 0.86, "accuracy": 0.82},
     )
-    leaderboard: List[ModelResult] = Field(
+    leaderboard: list[ModelResult] = Field(
         ...,
         description="All models ranked by primary metric, best first.",
     )

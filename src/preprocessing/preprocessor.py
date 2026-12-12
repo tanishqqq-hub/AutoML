@@ -6,16 +6,16 @@ and categorical transformations without data leakage.
 """
 
 import pandas as pd
-from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import (
-    StandardScaler,
-    MinMaxScaler,
-    RobustScaler,
-    OneHotEncoder,
-)
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import (
+    MinMaxScaler,
+    OneHotEncoder,
+    RobustScaler,
+    StandardScaler,
+)
 
 
 class Preprocessor:
@@ -109,7 +109,9 @@ class Preprocessor:
         self.logger.info("Building preprocessing pipeline.")
 
         numeric_cols = X.select_dtypes(include="number").columns.tolist()
-        categorical_cols = X.select_dtypes(include="object").columns.tolist()
+        categorical_cols = X.select_dtypes(
+            include=["object", "category", "bool"]
+        ).columns.tolist()
 
         self.logger.info(
             f"Detected {len(numeric_cols)} numerical columns "

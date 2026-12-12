@@ -16,8 +16,11 @@
  */
 
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
-const useStore = create((set, get) => ({
+const useStore = create(
+  persist(
+    (set, get) => ({
 
   // ─────────────────────────────────────────────────────────────
   // UPLOAD STATE
@@ -316,6 +319,46 @@ const useStore = create((set, get) => ({
       featureColumns: [], featureTargetColumn: null, lastPrediction: null,
       optunaBestModel: null, testBestModel: null, testBestScore: null, testBestMetric: null, selectionMismatch: false,
     }),
-}))
+    }),
+    {
+      name: 'automl-studio-storage',
+      partialize: (state) => ({
+        filePath: state.filePath,
+        filename: state.filename,
+        rowCount: state.rowCount,
+        columnCount: state.columnCount,
+        columnNames: state.columnNames,
+        dtypes: state.dtypes,
+        missingValues: state.missingValues,
+        suggestedTarget: state.suggestedTarget,
+        suggestedTaskType: state.suggestedTaskType,
+        targetColumn: state.targetColumn,
+        testSize: state.testSize,
+        nTrials: state.nTrials,
+        configSaved: state.configSaved,
+        experimentId: state.experimentId,
+        trainingStatus: state.trainingStatus,
+        trainingProgress: state.trainingProgress,
+        trainingStage: state.trainingStage,
+        trainingLogs: state.trainingLogs,
+        trainingError: state.trainingError,
+        bestModelName: state.bestModelName,
+        bestScore: state.bestScore,
+        bestMetrics: state.bestMetrics,
+        leaderboard: state.leaderboard,
+        taskType: state.taskType,
+        durationSeconds: state.durationSeconds,
+        optunaBestModel: state.optunaBestModel,
+        testBestModel: state.testBestModel,
+        testBestScore: state.testBestScore,
+        testBestMetric: state.testBestMetric,
+        selectionMismatch: state.selectionMismatch,
+        featureColumns: state.featureColumns,
+        featureTargetColumn: state.featureTargetColumn,
+        lastPrediction: state.lastPrediction,
+      }),
+    }
+  )
+)
 
 export default useStore

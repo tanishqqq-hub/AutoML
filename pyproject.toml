@@ -1,0 +1,26 @@
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "SIM",  # flake8-simplify
+]
+ignore = [
+    "E501",   # line too long (handled by formatter)
+    "B008",   # do not perform function calls in argument defaults
+    "UP045",  # Optional[X] preferred over X | None for Python 3.9 + Pydantic
+]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["E402"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]

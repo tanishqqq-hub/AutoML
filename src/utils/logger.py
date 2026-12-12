@@ -62,6 +62,8 @@ def get_logger(name: str, config: SimpleNamespace) -> logging.Logger:
     logger.addHandler(console_handler)
     logger.addHandler(file_handler)
 
-    logger.propagate = False
+    # Allow propagate=True so external handlers (e.g. StoreLogHandler
+    # attached to the root logger) can capture pipeline logs too.
+    logger.propagate = True
 
     return logger

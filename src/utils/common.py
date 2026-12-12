@@ -3,8 +3,10 @@ Common utility functions for path management,
 directory creation, and timestamp generation.
 """
 
-from pathlib import Path
+from __future__ import annotations
+
 from datetime import datetime
+from pathlib import Path
 
 
 def ensure_dir(path: str | Path) -> Path:

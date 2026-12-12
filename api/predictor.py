@@ -4,11 +4,11 @@ Loads trained artifacts and performs inference.
 """
 
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any
 
+import joblib
 import numpy as np
 import pandas as pd
-import joblib
 
 
 def _to_python(value: Any) -> Any:
@@ -97,7 +97,7 @@ class Predictor:
             f"Artifacts loaded — model: {self.model_name}"
         )
 
-    def predict(self, features: Dict[str, Any]) -> Dict[str, Any]:
+    def predict(self, features: dict[str, Any]) -> dict[str, Any]:
         """
         Run prediction for a single feature payload.
 
@@ -143,9 +143,9 @@ class Predictor:
         # Probability for classification models
         if hasattr(self.model, "predict_proba"):
             try:
-                proba       = self.model.predict_proba(X_processed)[0]
-                # prediction is now a native int/str — use raw for indexing
-                class_index = int(raw_prediction)
+                proba = self.model.predict_proba(X_processed)[0]
+                # Use argmax to find the correct class index
+                class_index = int(np.argmax(proba))
                 probability = float(proba[class_index])
                 result["probability"] = probability
             except Exception as e:

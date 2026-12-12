@@ -155,7 +155,7 @@ class DataIngestor:
         try:
             import matplotlib
             matplotlib.use('Agg')  # ← force non-GUI backend BEFORE sweetviz imports it
-            
+
             report = sv.analyze(df)
             output_dir = ensure_dir(
                 Path(self.config.paths.experiments_dir) / experiment_id

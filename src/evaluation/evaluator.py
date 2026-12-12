@@ -282,7 +282,7 @@ class Evaluator:
 
         # Select ranking metric with priority fallback
         available_metrics = [
-            k for k in all_metrics[0].keys() if k != "model_name"
+            k for k in all_metrics[0] if k != "model_name"
         ]
 
         metric_priority = (

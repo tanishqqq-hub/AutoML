@@ -13,15 +13,15 @@ that logic and break every time a module signature changes.
 The correct approach is: instantiate TrainingPipeline, call run().
 """
 
+import contextlib
+import logging
 import threading
 import time
 import traceback
-import logging
 from typing import Any
 
 from api.job_store import experiment_store
 from src.pipeline.train_pipeline import TrainingPipeline
-
 
 # ---------------------------------------------------------------------------
 # Log capture — mirrors pipeline logs into the experiment store
@@ -46,13 +46,11 @@ class StoreLogHandler(logging.Handler):
         )
 
     def emit(self, record: logging.LogRecord) -> None:
-        try:
+        with contextlib.suppress(Exception):
             experiment_store.append_log(
                 self.experiment_id,
                 self.format(record),
             )
-        except Exception:
-            pass
 
 
 # ---------------------------------------------------------------------------
@@ -129,6 +127,15 @@ class ProgressTicker(threading.Thread):
 # Leaderboard loader
 # ---------------------------------------------------------------------------
 
+def _resolve_task_type(config: Any) -> str:
+    """
+    Return the resolved task type from config.
+    If set to 'auto', default to 'classification'.
+    """
+    task_type = getattr(config.data, "task_type", "auto")
+    return task_type if task_type != "auto" else "classification"
+
+
 def _load_leaderboard(experiment_id: str, config: Any) -> list:
     """
     Read the leaderboard CSV saved by the evaluator.
@@ -143,8 +150,9 @@ def _load_leaderboard(experiment_id: str, config: Any) -> list:
     list[dict]
         Each dict has 'model_name' and 'metrics' keys.
     """
-    import pandas as pd
     from pathlib import Path
+
+    import pandas as pd
 
     leaderboard_path = (
         Path(config.paths.experiments_dir) / experiment_id / "leaderboard.csv"
@@ -197,10 +205,11 @@ def run_training_job(
     logger : logging.Logger
         API-level logger.
     """
-    # Attach log handler to root so all pipeline module loggers are captured
+    # Attach log handler to the 'api' logger — propagate=True in
+    # src/utils/logger.py ensures pipeline module loggers reach it.
     store_handler = StoreLogHandler(experiment_id)
-    root_logger = logging.getLogger()
-    root_logger.addHandler(store_handler)
+    api_logger = logging.getLogger("api")
+    api_logger.addHandler(store_handler)
 
     # Start progress ticker with 60s estimate
     # (adjusts automatically — stops as soon as pipeline finishes)
@@ -262,7 +271,7 @@ def run_training_job(
                 if k != "model_name"
             },
             "leaderboard":      leaderboard,
-            "task_type":        getattr(config.data, "task_type", "classification"),
+            "task_type":        _resolve_task_type(config),
             "duration_seconds": duration,
             # Model selection comparison — surfaced to frontend
             "optuna_selected":        optuna_selected or best_metrics.get("model_name"),
@@ -290,7 +299,7 @@ def run_training_job(
         experiment_store.append_log(experiment_id, f"ERROR — {error_message}")
 
     finally:
-        root_logger.removeHandler(store_handler)
+        api_logger.removeHandler(store_handler)
 
 
 # ---------------------------------------------------------------------------

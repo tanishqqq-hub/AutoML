@@ -12,6 +12,7 @@ from typing import Any
 import mlflow
 import numpy as np
 import optuna
+from lightgbm import LGBMClassifier, LGBMRegressor
 from sklearn.ensemble import (
     GradientBoostingClassifier,
     GradientBoostingRegressor,
@@ -20,8 +21,8 @@ from sklearn.ensemble import (
 )
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import accuracy_score, r2_score, roc_auc_score
+from sklearn.model_selection import train_test_split
 from xgboost import XGBClassifier, XGBRegressor
-from lightgbm import LGBMClassifier, LGBMRegressor
 
 from src.utils.artifact_manager import ArtifactManager
 
@@ -87,6 +88,14 @@ class ModelTrainer:
                 "max_iter": trial.suggest_int(
                     "max_iter", hp.logistic_regression.max_iter[0],
                     hp.logistic_regression.max_iter[1],
+                ),
+            }
+
+        elif model_name == "linear_regression":
+            return {
+                "alpha": trial.suggest_float(
+                    "alpha", hp.linear_regression.alpha[0],
+                    hp.linear_regression.alpha[1], log=True,
                 ),
             }
 
@@ -169,9 +178,9 @@ class ModelTrainer:
         model_name: str,
         model_class: Any,
         X_train,
-        X_test,
+        X_val,
         y_train,
-        y_test,
+        y_val,
         task_type: str,
     ) -> float:
 
@@ -182,14 +191,17 @@ class ModelTrainer:
 
         if task_type == "classification":
             if hasattr(model, "predict_proba"):
-                preds = model.predict_proba(X_test)[:, 1]
-                score = roc_auc_score(y_test, preds)
+                proba = model.predict_proba(X_val)
+                if proba.shape[1] == 2:
+                    score = roc_auc_score(y_val, proba[:, 1])
+                else:
+                    score = roc_auc_score(y_val, proba, multi_class="ovr", average="weighted")
             else:
-                preds = model.predict(X_test)
-                score = accuracy_score(y_test, preds)
+                preds = model.predict(X_val)
+                score = accuracy_score(y_val, preds)
         else:
-            preds = model.predict(X_test)
-            score = r2_score(y_test, preds)
+            preds = model.predict(X_val)
+            score = r2_score(y_val, preds)
 
         with mlflow.start_run(
             run_name=f"{model_name}_trial_{trial.number}",
@@ -215,6 +227,13 @@ class ModelTrainer:
         self.logger.info(f"Training model: {model_name}")
         n_trials = self.config.models.n_trials
 
+        # Create validation split from training data to avoid test-set leakage
+        stratify = y_train if task_type == "classification" else None
+        X_tr, X_val, y_tr, y_val = train_test_split(
+            X_train, y_train, test_size=0.2,
+            random_state=42, stratify=stratify,
+        )
+
         mlflow.set_experiment(self.config.mlflow.experiment_name)
 
         with mlflow.start_run(run_name=model_name):
@@ -233,14 +252,14 @@ class ModelTrainer:
                     trial,
                     model_name,
                     model_class,
-                    X_train,
-                    X_test,
-                    y_train,
-                    y_test,
+                    X_tr,
+                    X_val,
+                    y_tr,
+                    y_val,
                     task_type,
                 ),
                 n_trials=n_trials,
-                catch=(FloatingPointError,),
+                catch=(FloatingPointError, ValueError, TypeError),
             )
 
             best_params = study.best_params

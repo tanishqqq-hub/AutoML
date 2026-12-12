@@ -103,6 +103,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Copy the environment template and configure values.
+
+```bash
+cp .env.example .env
+cp automl-studio-frontend/.env.example automl-studio-frontend/.env.local
+```
+
 Start the API from the repository root.
 
 ```bash
@@ -123,7 +130,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>. The dashboard currently expects the API at `http://localhost:8000`, configured in `automl-studio-frontend/src/api/client.js`.
+Open <http://localhost:5173>. The API base URL is configured via `VITE_API_BASE_URL` in `automl-studio-frontend/.env.local`.
 
 ## Training workflows
 
@@ -239,16 +246,76 @@ npm run build
 This repository has application foundations but does **not** yet meet a typical internet-facing production baseline:
 
 - **Identity and access:** no authentication, authorisation, tenancy, or API access control.
-- **CORS:** the API currently allows every origin; use a strict production allowlist.
+- **CORS:** configurable via `CORS_ORIGINS` env var — defaults to `http://localhost:5173`. Set to your production domain.
 - **Jobs:** training runs in daemon threads and experiment state is in memory. API restart loses state and multiple workers cannot coordinate jobs. Adopt a durable queue and database-backed job store.
 - **Storage:** uploads, artifacts, logs, and default MLflow state are local. Use managed object storage, a remote MLflow backend, backups, and retention policies.
-- **Deployment:** no Dockerfile, orchestration manifests, reverse proxy, TLS configuration, or readiness policy is currently tracked.
+- **Deployment:** frontend deploys to Vercel, backend to Render — see [Deployment](#deployment).
 - **Observability:** add structured logging, metrics, tracing, alerts, audit trails, and operational dashboards.
-- **Security:** add upload scanning, rate limiting, proxy-level request limits, secret management, dependency scanning, least-privilege execution, and data protection controls.
+- **Security:** upload filenames are sanitized, file paths are contained to `data/raw/`, CORS is restricted. Add rate limiting, secret management, dependency scanning, and data protection controls.
 - **ML governance:** add lineage, approval gates, registry promotion, drift and performance monitoring, rollback, and retraining policies.
-- **Assurance:** expand smoke tests into deterministic unit, API integration, frontend, security, and load testing in CI.
+- **Assurance:** CI runs lint and build checks via GitHub Actions.
 
 Do not upload personal, confidential, regulated, or otherwise sensitive data until these controls and your organisation's data-governance requirements are satisfied.
+
+## Deployment
+
+The application uses a split deployment: **frontend on Vercel**, **backend on Render**.
+
+### Prerequisites
+
+- [Vercel account](https://vercel.com/signup) (free tier)
+- [Render account](https://render.com/signup) (free tier)
+- GitHub repository with the code pushed
+
+### Step 1: Deploy Backend to Render
+
+1. Go to [render.com](https://render.com) → **New** → **Web Service**
+2. Connect your GitHub repository
+3. Configure the service:
+   - **Name:** `automl-studio-api`
+   - **Runtime:** `Python`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn api.app:app --host 0.0.0.0 --port $PORT`
+   - **Plan:** Free
+4. Under **Environment**, add:
+   - `CORS_ORIGINS` = `https://your-vercel-app.vercel.app` (update after Step 2)
+5. Click **Create Web Service**
+6. Note the URL (e.g., `https://automl-studio-api.onrender.com`)
+
+### Step 2: Deploy Frontend to Vercel
+
+1. Go to [vercel.com](https://vercel.com) → **Add New** → **Project**
+2. Import your GitHub repository
+3. Configure the project:
+   - **Root Directory:** `automl-studio-frontend`
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+4. Under **Environment Variables**, add:
+   - `VITE_API_BASE_URL` = `https://automl-studio-api.onrender.com` (your Render URL from Step 1)
+5. Click **Deploy**
+6. Note the URL (e.g., `https://automl-studio.vercel.app`)
+
+### Step 3: Update CORS
+
+Go back to Render → Environment → update `CORS_ORIGINS` to your Vercel URL:
+```
+https://automl-studio.vercel.app
+```
+
+### Step 4: Verify
+
+1. Open your Vercel URL
+2. Upload a CSV file
+3. Train a model
+4. Check that results and predictions work
+
+### Environment Variables Reference
+
+| Variable | Where | Description |
+| --- | --- | --- |
+| `CORS_ORIGINS` | Render (backend) | Comma-separated allowed origins |
+| `VITE_API_BASE_URL` | Vercel (frontend) | Backend API base URL |
 
 ## Contributing
 

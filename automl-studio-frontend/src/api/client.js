@@ -4,7 +4,7 @@
  * Axios instance + all API functions for AutoML Studio.
  * Every component imports from here — never calls axios directly.
  *
- * Base URL: http://localhost:8000
+ * Base URL: configurable via VITE_API_BASE_URL env var.
  * All functions return the response data directly (unwrapped).
  * All errors are normalized to a plain Error with a human-readable message.
  */
@@ -15,8 +15,11 @@ import axios from 'axios'
 // Axios instance
 // ─────────────────────────────────────────────────────────────────
 
+const baseURL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+
 const client = axios.create({
-  baseURL: 'http://localhost:8000',
+  baseURL,
   timeout: 300_000, // 5 minutes — training jobs can be long
   headers: {
     'Content-Type': 'application/json',

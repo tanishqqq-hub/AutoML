@@ -26,9 +26,6 @@ validation:
 preprocessing:
   scaling: standard
   encoding: onehot
-  feature_selection: false
-  variance_threshold: 0.01   
-  handle_imbalance: false
 
 models:
   n_trials: 5
@@ -36,6 +33,7 @@ models:
     - random_forest
     - xgboost
     - logistic_regression
+    - linear_regression
     - gradient_boosting
     - lightgbm
 
@@ -43,6 +41,9 @@ models:
     logistic_regression:
       C: [0.01, 10.0]
       max_iter: [100, 500]
+
+    linear_regression:
+      alpha: [0.01, 10.0]
 
     random_forest:
       n_estimators: [50, 300]

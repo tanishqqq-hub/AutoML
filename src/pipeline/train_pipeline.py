@@ -8,16 +8,15 @@ pipeline components and manages the experiment lifecycle.
 import time
 import traceback
 
-from src.utils.config_loader import load_config
-from src.utils.logger import get_logger
-from src.utils.artifact_manager import ArtifactManager
-from src.utils.common import get_timestamp
-
 from src.data_ingestion.ingestor import DataIngestor
 from src.data_validation.validator import DataValidator
-from src.preprocessing.preprocessor import Preprocessor
-from src.model_engine.trainer import ModelTrainer
 from src.evaluation.evaluator import Evaluator
+from src.model_engine.trainer import ModelTrainer
+from src.preprocessing.preprocessor import Preprocessor
+from src.utils.artifact_manager import ArtifactManager
+from src.utils.common import get_timestamp
+from src.utils.config_loader import load_config
+from src.utils.logger import get_logger
 
 
 class TrainingPipeline:

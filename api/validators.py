@@ -6,13 +6,13 @@ All dataset quality checks (nulls, row counts, class balance)
 are handled by DataValidator inside the pipeline.
 """
 
+from __future__ import annotations
+
 import re
 from pathlib import Path
-from typing import Any, Dict, Optional
 
 import pandas as pd
 from fastapi import HTTPException
-
 
 ALLOWED_EXTENSIONS = {".csv"}
 MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # 50 MB
@@ -26,14 +26,6 @@ KNOWN_TARGET_NAMES = {
 }
 
 CLASSIFICATION_UNIQUE_THRESHOLD = 20
-
-ALLOWED_MODELS = {
-    "logistic_regression",
-    "random_forest",
-    "gradient_boosting",
-    "xgboost",
-    "lightgbm",
-}
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +110,7 @@ def validate_csv_parseable(file_path: Path) -> pd.DataFrame:
                 f"Could not parse '{file_path.name}' as a valid CSV. "
                 f"Error: {exc}"
             ),
-        )
+        ) from exc
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +172,7 @@ def validate_experiment_id_format(experiment_id: str) -> None:
 
 
 def validate_experiment_exists(
-    entry: Optional[Dict],
+    entry: dict | None,
     experiment_id: str,
 ) -> None:
     """
@@ -206,7 +198,7 @@ def validate_experiment_exists(
 
 
 def validate_experiment_complete(
-    entry: Dict,
+    entry: dict,
     experiment_id: str,
 ) -> None:
     """

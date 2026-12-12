@@ -129,12 +129,33 @@ celerybeat.pid
 
 # Environments
 .env
+.env.local
+.env.production
 .venv
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+
+# AutoML Studio — generated artifacts and logs
+artifacts/
+mlflow.db
+mlruns/
+logs/
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Node
+node_modules/
+automl-studio-frontend/dist/
+
+# IDE
+.idea/
+.vscode/
+!.vscode/settings.json
 
 # Spyder project settings
 .spyderproject

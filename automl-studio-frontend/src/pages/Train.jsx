@@ -183,7 +183,7 @@ export default function Train() {
     filePath, filename, targetColumn, testSize, nTrials,
     suggestedTaskType, taskType,
     experimentId, trainingStatus, trainingProgress,
-    trainingStage, trainingLogs, trainingError,
+    trainingLogs, trainingError,
     bestMetrics, bestModelName, durationSeconds,
     setExperimentStarted, updateTrainingStatus, setResults,
   } = useStore()
@@ -233,7 +233,11 @@ export default function Train() {
       setPollingEnabled(false)
     }
     if (statusData.status === 'complete') {
-      getExperimentResults(experimentId).then((res) => setResults(res))
+      getExperimentResults(experimentId)
+        .then((res) => setResults(res))
+        .catch((err) => {
+          console.error('Failed to load results:', err)
+        })
     }
   }, [statusData])
 
