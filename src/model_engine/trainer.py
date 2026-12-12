@@ -5,6 +5,7 @@ Trains multiple ML models with Optuna hyperparameter optimization
 and logs all experiments to MLflow.
 """
 
+import contextlib
 import logging
 from types import SimpleNamespace
 from typing import Any
@@ -203,12 +204,15 @@ class ModelTrainer:
             preds = model.predict(X_val)
             score = r2_score(y_val, preds)
 
-        with mlflow.start_run(
-            run_name=f"{model_name}_trial_{trial.number}",
-            nested=True,
-        ):
-            mlflow.log_params(params)
-            mlflow.log_metric("score", score)
+        try:
+            with mlflow.start_run(
+                run_name=f"{model_name}_trial_{trial.number}",
+                nested=True,
+            ):
+                mlflow.log_params(params)
+                mlflow.log_metric("score", score)
+        except Exception:
+            pass
 
         return score
 
@@ -235,6 +239,8 @@ class ModelTrainer:
         )
 
         mlflow.set_experiment(self.config.mlflow.experiment_name)
+        with contextlib.suppress(Exception):
+            mlflow.end_run()
 
         with mlflow.start_run(run_name=model_name):
 
