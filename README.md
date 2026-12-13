@@ -60,6 +60,16 @@ A user uploads a dataset, selects a target column, and the system automatically 
   Detection      Suggestion         6 Models             Comparison        Inference
 ```
 
+![Upload & Configure](screenshots/01-upload-configure.png)
+
+![Dataset Configured](screenshots/02-dataset-configured.png)
+
+![Training Complete](screenshots/03-training-complete.png)
+
+![Results & Leaderboard](screenshots/04-results-leaderboard.png)
+
+![Run Prediction](screenshots/05-run-prediction.png)
+
 ---
 
 ## Tech Stack
@@ -79,34 +89,238 @@ A user uploads a dataset, selects a target column, and the system automatically 
 
 ## Architecture
 
+AutoML Studio follows a modular, full-stack architecture that separates the presentation layer, API orchestration, machine-learning pipeline, experiment tracking, and model inference.
+
+The React frontend is deployed on Vercel and communicates with the FastAPI backend on Render through REST APIs. The backend manages dataset uploads, experiment orchestration, background training, result retrieval, and prediction requests.
+
+The ML pipeline automates data ingestion, validation, preprocessing, model training, hyperparameter optimization, evaluation, and artifact generation.
+
+### System Architecture
+
+```mermaid
+flowchart TB
+
+    %% USER
+    subgraph USER["USER LAYER"]
+        Investor["Data Scientist / User"]
+        Browser["Web Browser"]
+        Investor --> Browser
+    end
+
+    %% FRONTEND
+    subgraph FRONTEND["PRESENTATION LAYER | VERCEL"]
+        SPA["React 18 + Vite"]
+        Upload["Dataset Upload"]
+        Configure["Experiment Configuration"]
+        Dashboard["Training Dashboard"]
+        Results["Model Leaderboard & Metrics"]
+        PredictUI["Prediction Interface"]
+        Store["Zustand State + localStorage"]
+
+        SPA --> Upload
+        SPA --> Configure
+        SPA --> Dashboard
+        SPA --> Results
+        SPA --> PredictUI
+        SPA --> Store
+    end
+
+    %% BACKEND
+    subgraph BACKEND["API ORCHESTRATION LAYER | RENDER"]
+        API["FastAPI REST API"]
+        Validation["Upload & Request Validation"]
+        JobStore["Experiment Store<br/>Thread-Safe In-Memory"]
+        Worker["Background Training Worker"]
+        Progress["Progress & Log Tracking"]
+        Predictor["Cached Model Predictor"]
+
+        API --> Validation
+        Validation --> JobStore
+        JobStore --> Worker
+        Worker --> Progress
+        API --> Predictor
+    end
+
+    %% ML PIPELINE
+    subgraph PIPELINE["AUTOMATED MACHINE LEARNING PIPELINE"]
+        Ingestion["1. Data Ingestion"]
+        DataValidation["2. Data Validation"]
+        Preprocessing["3. Feature Preprocessing"]
+        Training["4. Model Training"]
+        Evaluation["5. Model Evaluation"]
+        Artifacts["6. Artifact Generation"]
+
+        Ingestion --> DataValidation
+        DataValidation --> Preprocessing
+        Preprocessing --> Training
+        Training --> Evaluation
+        Evaluation --> Artifacts
+    end
+
+    %% TRAINING ENGINE
+    subgraph ENGINE["MODEL TRAINING & OPTIMIZATION"]
+        Detection["Task Detection<br/>Classification / Regression"]
+        Optuna["Optuna TPE Sampler<br/>Hyperparameter Optimization"]
+
+        subgraph MODELS["MODEL REGISTRY"]
+            M1["Logistic / Ridge Regression"]
+            M2["Random Forest"]
+            M3["Gradient Boosting"]
+            M4["XGBoost"]
+            M5["LightGBM"]
+        end
+
+        Detection --> Optuna
+        Optuna --> M1
+        Optuna --> M2
+        Optuna --> M3
+        Optuna --> M4
+        Optuna --> M5
+    end
+
+    %% TRACKING
+    subgraph TRACKING["EXPERIMENT TRACKING & REPORTING"]
+        MLflow["MLflow Tracking<br/>Parameters & Metrics"]
+        Registry["MLflow Model Registry"]
+        Sweetviz["Sweetviz EDA Reports"]
+        Metrics["Evaluation Metrics & Leaderboard"]
+        ModelArtifacts["Trained Model Artifacts"]
+
+        MLflow --> Registry
+    end
+
+    %% INFERENCE
+    subgraph INFERENCE["MODEL INFERENCE"]
+        Loader["Cached Model Loader"]
+        FeatureSchema["Feature Schema"]
+        Prediction["Single-Row Prediction"]
+    end
+
+    %% FRONTEND REQUEST FLOW
+    Browser --> SPA
+    Upload -->|"CSV Upload"| API
+    Configure -->|"Experiment Parameters"| API
+
+    %% BACKEND PIPELINE FLOW
+    Worker -->|"Execute Training Pipeline"| Ingestion
+    Progress -->|"Live Status & Logs"| API
+
+    %% ML FLOW
+    DataValidation -->|"Validated Dataset"| Detection
+    Training -->|"Selected Models"| Optuna
+    M1 --> Evaluation
+    M2 --> Evaluation
+    M3 --> Evaluation
+    M4 --> Evaluation
+    M5 --> Evaluation
+
+    %% REPORTING
+    Ingestion -->|"Dataset Profiling"| Sweetviz
+    Evaluation -->|"Log Experiment Results"| MLflow
+    Evaluation --> Metrics
+    Artifacts --> ModelArtifacts
+    Artifacts --> Registry
+
+    %% RESULTS
+    API -->|"Experiment Status"| Dashboard
+    API -->|"Metrics & Leaderboard"| Results
+
+    %% PREDICTION
+    PredictUI -->|"Prediction Request"| API
+    API --> Predictor
+    Predictor --> Loader
+    Loader --> ModelArtifacts
+    Predictor --> FeatureSchema
+    FeatureSchema --> Prediction
+    Prediction -->|"Prediction Output"| API
+    API -->|"JSON Response"| PredictUI
+
+    %% STYLING
+    classDef user fill:#1e293b,stroke:#64748b,color:#ffffff
+    classDef frontend fill:#172554,stroke:#3b82f6,color:#ffffff
+    classDef backend fill:#312e81,stroke:#818cf8,color:#ffffff
+    classDef pipeline fill:#064e3b,stroke:#10b981,color:#ffffff
+    classDef engine fill:#164e63,stroke:#06b6d4,color:#ffffff
+    classDef tracking fill:#713f12,stroke:#f59e0b,color:#ffffff
+    classDef inference fill:#581c87,stroke:#c084fc,color:#ffffff
+
+    class Investor,Browser user
+    class SPA,Upload,Configure,Dashboard,Results,PredictUI,Store frontend
+    class API,Validation,JobStore,Worker,Progress,Predictor backend
+    class Ingestion,DataValidation,Preprocessing,Training,Evaluation,Artifacts pipeline
+    class Detection,Optuna,M1,M2,M3,M4,M5 engine
+    class MLflow,Registry,Sweetviz,Metrics,ModelArtifacts tracking
+    class Loader,FeatureSchema,Prediction inference
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                     React SPA (Vercel)                          │
-│   Upload → Configure → Train → Results → Predict               │
-└──────────────────────────┬──────────────────────────────────────┘
-                           │ REST / JSON
-                           ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                   FastAPI Backend (Render)                      │
-│  ┌──────────┐  ┌────────────┐  ┌──────────┐  ┌──────────────┐  │
-│  │ Upload   │→ │ Experiment │→ │  Worker  │→ │  Predictor   │  │
-│  │ Handler  │  │   Store    │  │ (Thread) │  │   (Cached)   │  │
-│  └──────────┘  └────────────┘  └────┬─────┘  └──────────────┘  │
-└─────────────────────────────────────┼───────────────────────────┘
-                                      ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                    ML Pipeline (src/)                           │
-│                                                                 │
-│  DataIngestion → DataValidator → Preprocessor → ModelTrainer   │
-│       ↓              ↓               ↓              ↓          │
-│   Sweetviz       Null/Row        Impute/Scale    Optuna HPO    │
-│   Profile        Checks          One-Hot         6 Models      │
-│                                                       ↓         │
-│                                                  Evaluator      │
-│                                                  MLflow Log     │
-│                                                  Artifacts      │
-└─────────────────────────────────────────────────────────────────┘
+
+### Architecture Components
+
+| Layer | Components | Responsibility |
+|---|---|---|
+| Presentation | React, Vite, Zustand, Recharts | Dataset upload, experiment configuration, training progress, results and predictions |
+| API Orchestration | FastAPI, Pydantic | Request validation, API routing and experiment management |
+| Experiment Management | ExperimentStore, Background Worker | Thread-safe experiment state, background execution and progress tracking |
+| Data Processing | Ingestion, Validation, Preprocessing | Dataset loading, quality checks, feature transformation |
+| Model Training | Scikit-learn, XGBoost, LightGBM | Classification and regression model training |
+| Optimization | Optuna TPE | Automated hyperparameter search |
+| Evaluation | Scikit-learn Metrics | Model evaluation and leaderboard generation |
+| Experiment Tracking | MLflow | Parameter tracking, metric logging and model registry |
+| Data Profiling | Sweetviz | Automated exploratory data analysis |
+| Inference | Cached Model Predictor | Load trained models and generate predictions |
+| Deployment | Vercel, Render, GitHub Actions | Frontend hosting, backend hosting and CI/CD |
+
+### Machine Learning Pipeline
+
+The automated training pipeline consists of six sequential stages:
+
+1. **Data Ingestion:** Load the uploaded CSV, detect the ML task type and generate Sweetviz profiling reports.
+2. **Data Validation:** Check row counts, missing values, duplicates, zero-variance features and target integrity.
+3. **Preprocessing:** Apply imputation, scaling and one-hot encoding using Scikit-learn's ColumnTransformer.
+4. **Model Training:** Train multiple classification or regression models with Optuna-based hyperparameter optimization.
+5. **Evaluation:** Calculate model performance metrics, compare candidates and generate a model leaderboard.
+6. **Artifact Generation:** Generate trained model artifacts, experiment outputs and tracking records.
+
+### Experiment Lifecycle
+
+```text
+Dataset Upload
+      |
+      v
+Schema Detection & Target Suggestion
+      |
+      v
+Experiment Configuration
+      |
+      v
+Background Training Worker
+      |
+      v
+Automated ML Pipeline
+      |
+      v
+Model Evaluation & Comparison
+      |
+      v
+Experiment Results & Artifacts
+      |
+      v
+Cached Model Loading
+      |
+      v
+Prediction API
 ```
+
+### Deployment Architecture
+
+| Component | Platform | Responsibility |
+|---|---|---|
+| Frontend | Vercel | React SPA hosting |
+| Backend | Render | FastAPI application and background training |
+| CI/CD | GitHub Actions | Linting, build validation and deployment workflow |
+| Experiment Tracking | MLflow | Experiment parameters, metrics and model registry |
+| Optimization | Optuna | Hyperparameter optimization |
+
+The current experiment store is thread-safe but in-memory. It is designed for single-instance workloads and does not provide durable experiment-state persistence across process restarts.
 
 ---
 
