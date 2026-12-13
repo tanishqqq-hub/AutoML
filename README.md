@@ -5,10 +5,16 @@
 **An end-to-end automated machine-learning platform — upload a dataset, train and compare models, and serve predictions through a full-stack web application.**
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://automl-chi.vercel.app/)
+[![API Docs](https://img.shields.io/badge/API_Docs-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://automl-studio-api-g6w8.onrender.com/docs)
+
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
+[![Optuna](https://img.shields.io/badge/Optuna-2C5F8D?style=for-the-badge&logo=optuna&logoColor=white)](https://optuna.org/)
+[![MLflow](https://img.shields.io/badge/MLflow-01948A?style=for-the-badge&logo=mlflow&logoColor=white)](https://mlflow.org/)
+
+[![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/tanishqqq-hub/AutoML/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 [**Try it live →**](https://automl-chi.vercel.app/)
